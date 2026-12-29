@@ -16,9 +16,22 @@ android {
         versionName = "1.0"
     }
 
+    // Khoá ký cố định, nằm sẵn trong dự án. Không phải để bảo mật — mật khẩu này là
+    // mật khẩu debug mặc định ai cũng biết. Mục đích duy nhất là giữ cho chữ ký không
+    // đổi giữa các lần build, nhờ vậy bản mới cài đè được lên bản cũ mà không mất dữ liệu.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = rootProject.file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
         debug {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("debug")
         }
         release {
             isMinifyEnabled = false
