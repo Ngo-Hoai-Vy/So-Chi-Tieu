@@ -77,6 +77,37 @@ val MOVES: List<MoveDef> = listOf(
     MoveDef("rutatm", "Rút tiền ATM", "Ngân hàng → Tiền mặt", "nh", "cash")
 )
 
+/**
+ * Icon vẽ bằng đường path, cùng hệ toạ độ 24x24 như SVG. Compose dựng lại được bằng
+ * PathParser nên dùng chung một chuỗi với bản web, khỏi phải vẽ hai lần.
+ */
+val ICONS: Map<String, String> = mapOf(
+    "an" to "M7 3v8M5 3v4a2 2 0 0 0 4 0V3M17 3c-1.4 0-2.4 2-2.4 4.4S16 11 17 11v10M7 11v10",
+    "xang" to "M4 20V5a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2v15M3 20h12M6 8.5h5M16.5 8l2.5 2.5V16a1.5 1.5 0 0 0 3 0v-6l-2.5-2.5",
+    "xe" to "M5 13l1.6-4.3A2 2 0 0 1 8.5 7h7a2 2 0 0 1 1.9 1.7L19 13M5 13h14v4H5zM7.5 17v1.6M16.5 17v1.6",
+    "nha" to "M4 11l8-7 8 7M6.5 10v9h11v-9",
+    "mua" to "M5.5 8h13l-1 11.5h-11zM9 8V6a3 3 0 0 1 6 0v2",
+    "suckhoe" to "M3.6 12a8.4 8.4 0 1 0 16.8 0a8.4 8.4 0 1 0 -16.8 0M12 8v8M8 12h8",
+    "giadinh" to "M4.5 11h15v8.5h-15zM3.5 7.5h17V11h-17zM12 7.5v12M12 7.5S10.8 3.5 8.8 3.5a2 2 0 0 0 0 4M12 7.5s1.2-4 3.2-4a2 2 0 0 1 0 4",
+    "giaitri" to "M3.6 12a8.4 8.4 0 1 0 16.8 0a8.4 8.4 0 1 0 -16.8 0M10.2 9.2l5 2.8-5 2.8z",
+    "khac" to "M6 12h.01M12 12h.01M18 12h.01",
+    "grab" to "M3.6 12a8.4 8.4 0 1 0 16.8 0a8.4 8.4 0 1 0 -16.8 0M9.1 12a2.9 2.9 0 1 0 5.8 0a2.9 2.9 0 1 0 -5.8 0M12 3.6V9M4.4 16.4l4.3-2.5M19.6 16.4l-4.3-2.5",
+    "ngoai" to "M12 20.5s6.5-6 6.5-10.5a6.5 6.5 0 1 0-13 0c0 4.5 6.5 10.5 6.5 10.5zM9.6 10a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0 -4.8 0",
+    "tip" to "M12 19.6l-6.1-5.9a3.9 3.9 0 0 1 6.1-4.8 3.9 3.9 0 0 1 6.1 4.8z",
+    "luong" to "M4 8h16v11.5H4zM9 8V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M4 13h16",
+    "khacthu" to "M3.6 12a8.4 8.4 0 1 0 16.8 0a8.4 8.4 0 1 0 -16.8 0M12 8v8M8 12h8",
+    "cash" to "M3 9.5a2.5 2.5 0 0 1 2.5-2.5h13a2.5 2.5 0 0 1 2.5 2.5v5a2.5 2.5 0 0 1-2.5 2.5h-13a2.5 2.5 0 0 1-2.5-2.5zM9.6 12a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0 -4.8 0",
+    "momo" to "M3 9.5a3.5 3.5 0 0 1 3.5-3.5h11a3.5 3.5 0 0 1 3.5 3.5v5a3.5 3.5 0 0 1-3.5 3.5h-11a3.5 3.5 0 0 1-3.5-3.5zM7 14.5v-5l2.4 2.6L11.8 9.5v5M13.6 14.5v-5L16 12.1l2.4-2.6v5",
+    "nh" to "M3.5 10L12 4.5l8.5 5.5M5.5 10v8M9.5 10v8M14.5 10v8M18.5 10v8M3.5 19.5h17",
+    "move" to "M5 12h13M13 7l5 5-5 5",
+    "chuyen" to "M5 12h13M13 7l5 5-5 5",
+    "navhome" to "M4 11l8-7 8 7M6 10v9h12v-9",
+    "navadd" to "M3.5 12a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0 -17 0M12 8.5v7M8.5 12h7",
+    "navbox" to "M4 7h16v12H4zM4 12h4l1.5 2.5h5L16 12h4"
+)
+
+fun iconOf(id: String): String = ICONS[id] ?: ICONS["khac"]!!
+
 fun catOf(id: String): Cat {
     for (c in CATS) if (c.id == id) return c
     for (t in THU_CATS) if (t.id == id) return Cat(t.id, t.label, t.color)
@@ -93,15 +124,17 @@ fun walletOf(id: String): Wallet {
 class Tx(
     val id: String,
     val date: String,      // yyyy-MM-dd
-    val type: String,      // "thu" | "chi"
+    val type: String,      // "thu" | "chi" | "chuyen"
     val amount: Long,
     val cat: String,
-    val wallet: String
+    val wallet: String,    // với "chuyen" đây là ví nhận
+    val from: String = ""  // chỉ dùng cho "chuyen": ví chuyển đi
 ) {
     fun toJson(): JSONObject {
         val o = JSONObject()
         o.put("id", id); o.put("date", date); o.put("type", type)
         o.put("amount", amount); o.put("cat", cat); o.put("wallet", wallet)
+        if (from.isNotEmpty()) o.put("from", from)
         return o
     }
 
@@ -112,7 +145,8 @@ class Tx(
             o.optString("type", "chi"),
             o.optLong("amount", 0L),
             o.optString("cat", "khac"),
-            o.optString("wallet", "cash")
+            o.optString("wallet", "cash"),
+            o.optString("from", "")
         )
     }
 }
@@ -156,11 +190,30 @@ class Pending(
     }
 }
 
-/** Một app đã từng bắn thông báo, để người dùng chọn có theo dõi hay không. */
-class SeenApp(val pkg: String, val label: String, val wallet: String, val watch: Boolean) {
+/**
+ * Một app đã từng bắn thông báo CÓ SỐ TIỀN, để người dùng chọn có theo dõi hay không.
+ * App nào thông báo không có số tiền thì không được ghi vào đây, nhờ vậy danh sách
+ * không bị lẫn game với app nhắn tin.
+ *
+ * lastText/lastAmount/lastTime giữ lại thông báo có tiền gần nhất lúc app còn tắt,
+ * để khi người dùng bật lên thì khoản đó được đưa vào hộp chờ thay vì mất trắng.
+ */
+class SeenApp(
+    val pkg: String,
+    val label: String,
+    val wallet: String,
+    val watch: Boolean,
+    val seen: Int = 0,
+    val lastText: String = "",
+    val lastAmount: Long = 0L,
+    val lastTime: Long = 0L,
+    val lastIn: Boolean = false
+) {
     fun toJson(): JSONObject {
         val o = JSONObject()
         o.put("pkg", pkg); o.put("label", label); o.put("wallet", wallet); o.put("watch", watch)
+        o.put("seen", seen); o.put("lastText", lastText); o.put("lastAmount", lastAmount)
+        o.put("lastTime", lastTime); o.put("lastIn", lastIn)
         return o
     }
 
@@ -169,7 +222,12 @@ class SeenApp(val pkg: String, val label: String, val wallet: String, val watch:
             o.optString("pkg", ""),
             o.optString("label", ""),
             o.optString("wallet", "nh"),
-            o.optBoolean("watch", false)
+            o.optBoolean("watch", false),
+            o.optInt("seen", 0),
+            o.optString("lastText", ""),
+            o.optLong("lastAmount", 0L),
+            o.optLong("lastTime", 0L),
+            o.optBoolean("lastIn", false)
         )
     }
 }
@@ -230,6 +288,8 @@ class AppData(
 private val DAY_FMT = SimpleDateFormat("yyyy-MM-dd", Locale.US)
 
 fun todayStr(): String = DAY_FMT.format(Date())
+
+fun dayKey(d: Date): String = DAY_FMT.format(d)
 
 fun parseDay(s: String): Date? = try {
     DAY_FMT.parse(s)

@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,7 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun AddScreen(say: (String) -> Unit, done: () -> Unit) {
+fun AddScreen(say: (String, Boolean) -> Unit, done: () -> Unit) {
     var mode by remember { mutableStateOf("chi") }
     var amount by remember { mutableLongStateOf(0L) }
     var wallet by remember { mutableStateOf("cash") }
@@ -43,18 +42,18 @@ fun AddScreen(say: (String) -> Unit, done: () -> Unit) {
     ) { mode = it }
 
     Column(
-        Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 16.dp),
+        Modifier.fillMaxWidth().padding(top = 30.dp, bottom = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
             if (amount == 0L) "0" else money(amount),
             color = if (amount == 0L) Ink3 else Ink,
-            fontSize = 42.sp,
-            fontWeight = FontWeight.SemiBold,
+            fontSize = 48.sp,
+            fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center
         )
-        Text("ĐỒNG", color = Ink3, fontSize = 11.sp, letterSpacing = 1.sp,
-            modifier = Modifier.padding(top = 6.dp))
+        Text("ĐỒNG", color = Ink3, fontSize = 10.5.sp, letterSpacing = 2.sp,
+            modifier = Modifier.padding(top = 9.dp))
     }
 
     Row(
@@ -62,9 +61,9 @@ fun AddScreen(say: (String) -> Unit, done: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         for (q in listOf(20000L, 50000L, 100000L, 200000L)) {
-            TapBox(Modifier.weight(1f).height(38.dp), radius = 999, border = Line,
+            TapBox(Modifier.weight(1f).height(40.dp), radius = 999, stroke = Line,
                 onClick = { amount = q }) {
-                Text(moneyShort(q), color = Ink2, fontSize = 12.sp)
+                Text(moneyShort(q), color = Ink2, fontSize = 12.5.sp)
             }
         }
     }
@@ -77,18 +76,19 @@ fun AddScreen(say: (String) -> Unit, done: () -> Unit) {
             for (w in listOf("cash", "momo", "nh")) {
                 val on = w == wallet
                 TapBox(
-                    Modifier.weight(1f).height(38.dp), radius = 999,
-                    fill = if (on) Ink else Color.Transparent,
-                    border = if (on) Ink else Line,
+                    Modifier.weight(1f).height(40.dp), radius = 999,
+                    fill = if (on) Ink else S1,
+                    stroke = if (on) Ink else Line,
                     onClick = { wallet = w }
                 ) {
-                    Text(walletOf(w).label, color = if (on) Bg else Ink2, fontSize = 12.sp,
+                    Text(walletOf(w).label, color = if (on) Bg else Ink2, fontSize = 12.5.sp,
                         fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal)
                 }
             }
         }
     }
 
+    Box(Modifier.height(5.dp))
     KeyPad { k ->
         amount = when (k) {
             "del" -> amount / 10
@@ -103,63 +103,51 @@ fun AddScreen(say: (String) -> Unit, done: () -> Unit) {
     when (mode) {
         "chi" -> {
             Label("Chạm danh mục để lưu")
-            GridOfTwo(CATS.map { Triple(it.id, it.label, it.color) }) { id ->
-                if (amount <= 0L) say("Gõ số tiền trước đã")
+            CellGrid(CATS.map { Triple(it.id, it.label, it.color) }) { id ->
+                if (amount <= 0L) say("Gõ số tiền trước đã", false)
                 else {
                     Store.addChi(amount, id, wallet)
-                    say("Đã ghi chi " + money(amount) + " đ · " + catOf(id).label)
+                    say("Đã ghi chi " + money(amount) + " đ · " + catOf(id).label, true)
                     amount = 0L; done()
                 }
             }
         }
         "thu" -> {
             Label("Chạm nguồn thu để lưu")
-            GridOfTwo(SRCS.map { Triple(it.id, it.label, catOf(it.cat).color) }) { id ->
-                if (amount <= 0L) say("Gõ số tiền trước đã")
+            CellGrid(SRCS.map { Triple(it.id, it.label, catOf(it.cat).color) }, iconFromCat = true) { id ->
+                if (amount <= 0L) say("Gõ số tiền trước đã", false)
                 else {
                     val s = srcOf(id)
                     Store.addThu(amount, id)
-                    say(
-                        "Đã ghi thu " + money(amount) + " đ · " +
-                            (s?.label ?: "Khác") + " → " + walletOf(s?.wallet ?: "cash").label
-                    )
+                    say("Đã ghi thu " + money(amount) + " đ · " + (s?.label ?: "Khác"), true)
                     amount = 0L; done()
                 }
             }
         }
         else -> {
             Label("Chạm việc anh vừa làm")
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 for (m in MOVES) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(bottom = 9.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        TapBox(
-                            Modifier.fillMaxWidth().height(62.dp),
-                            onClick = {
-                                if (amount <= 0L) say("Gõ số tiền trước đã")
-                                else {
-                                    Store.move(amount, m.from, m.to)
-                                    say(m.label + " " + money(amount) + " đ · không tính thu chi")
-                                    amount = 0L; done()
-                                }
+                    TapBox(
+                        Modifier.fillMaxWidth().height(66.dp),
+                        onClick = {
+                            if (amount <= 0L) say("Gõ số tiền trước đã", false)
+                            else {
+                                Store.move(amount, m.from, m.to)
+                                say(m.label + " " + money(amount) + " đ", true)
+                                amount = 0L; done()
                             }
+                        }
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 15.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(
-                                Modifier.fillMaxWidth().padding(horizontal = 14.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Box(
-                                    Modifier.size(34.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text("→", color = Acc, fontSize = 17.sp)
-                                }
-                                Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                                    Text(m.label, color = Ink, fontSize = 14.sp)
-                                    Text(m.hint, color = Ink3, fontSize = 11.sp)
-                                }
+                            IcoBox("move", Acc)
+                            Column(Modifier.weight(1f).padding(start = 13.dp)) {
+                                Text(m.label, color = Ink, fontSize = 14.sp)
+                                Text(m.hint, color = Ink3, fontSize = 11.5.sp,
+                                    modifier = Modifier.padding(top = 2.dp))
                             }
                         }
                     }
@@ -168,22 +156,23 @@ fun AddScreen(say: (String) -> Unit, done: () -> Unit) {
         }
     }
 
-    Box(Modifier.height(16.dp))
+    Box(Modifier.height(14.dp))
 }
 
 @Composable
-private fun GridOfTwo(items: List<Triple<String, String, Long>>, onPick: (String) -> Unit) {
+private fun CellGrid(
+    items: List<Triple<String, String, Long>>,
+    iconFromCat: Boolean = false,
+    onPick: (String) -> Unit
+) {
     var i = 0
-    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         while (i < items.size) {
             val a = items[i]
             val b = if (i + 1 < items.size) items[i + 1] else null
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(9.dp)
-            ) {
-                CatCell(a, Modifier.weight(1f), onPick)
-                if (b != null) CatCell(b, Modifier.weight(1f), onPick)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Cell(a, iconFromCat, Modifier.weight(1f), onPick)
+                if (b != null) Cell(b, iconFromCat, Modifier.weight(1f), onPick)
                 else Box(Modifier.weight(1f))
             }
             i += 2
@@ -192,19 +181,21 @@ private fun GridOfTwo(items: List<Triple<String, String, Long>>, onPick: (String
 }
 
 @Composable
-private fun CatCell(
+private fun Cell(
     item: Triple<String, String, Long>,
+    iconFromCat: Boolean,
     modifier: Modifier,
     onPick: (String) -> Unit
 ) {
-    TapBox(modifier.height(50.dp), onClick = { onPick(item.first) }) {
+    val key = if (iconFromCat) (srcOf(item.first)?.cat ?: item.first) else item.first
+    TapBox(modifier.height(58.dp), onClick = { onPick(item.first) }) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 13.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(11.dp)
         ) {
-            Dot(Color(item.third), 9)
-            Text(item.second, color = Ink, fontSize = 13.sp)
+            IcoBox(key, Color(item.third), 30, 16, 10)
+            Text(item.second, color = Ink, fontSize = 13.5.sp, maxLines = 2)
         }
     }
 }

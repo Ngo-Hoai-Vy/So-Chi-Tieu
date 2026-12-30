@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun SettingsScreen(say: (String) -> Unit, onDone: () -> Unit) {
+fun SettingsScreen(say: (String, Boolean) -> Unit, onDone: () -> Unit) {
     val ctx = LocalContext.current
     val d = Store.data
 
@@ -42,9 +42,9 @@ fun SettingsScreen(say: (String) -> Unit, onDone: () -> Unit) {
                 ctx.contentResolver.openOutputStream(uri)?.use { out ->
                     out.write(("\uFEFF" + Store.csv()).toByteArray(Charsets.UTF_8))
                 }
-                say("Đã lưu file CSV")
+                say("Đã lưu file CSV", false)
             } catch (e: Exception) {
-                say("Không lưu được file")
+                say("Không lưu được file", false)
             }
         }
     }
@@ -57,9 +57,9 @@ fun SettingsScreen(say: (String) -> Unit, onDone: () -> Unit) {
                 ctx.contentResolver.openOutputStream(uri)?.use { out ->
                     out.write(Store.exportJson().toByteArray(Charsets.UTF_8))
                 }
-                say("Đã lưu bản sao lưu")
+                say("Đã lưu bản sao lưu", false)
             } catch (e: Exception) {
-                say("Không lưu được file")
+                say("Không lưu được file", false)
             }
         }
     }
@@ -71,10 +71,10 @@ fun SettingsScreen(say: (String) -> Unit, onDone: () -> Unit) {
             try {
                 val raw = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() }
                 val text = if (raw == null) "" else String(raw, Charsets.UTF_8)
-                if (Store.importJson(text)) say("Đã khôi phục dữ liệu")
-                else say("File này không phải bản sao lưu")
+                if (Store.importJson(text)) say("Đã khôi phục dữ liệu", false)
+                else say("File này không phải bản sao lưu", false)
             } catch (e: Exception) {
-                say("Không đọc được file")
+                say("Không đọc được file", false)
             }
         }
     }
@@ -117,7 +117,7 @@ fun SettingsScreen(say: (String) -> Unit, onDone: () -> Unit) {
                 try {
                     ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
                 } catch (e: Exception) {
-                    say("Máy không mở được trang cài đặt này")
+                    say("Máy không mở được trang cài đặt này", false)
                 }
             }
         }
@@ -134,13 +134,13 @@ fun SettingsScreen(say: (String) -> Unit, onDone: () -> Unit) {
         Text("App theo dõi", color = Ink, fontSize = 15.sp)
         if (d.apps.isEmpty()) {
             Text(
-                "Chưa thấy app nào. Sau khi bật quyền, app nào bắn thông báo sẽ hiện ở đây để anh chọn.",
+                "Chưa thấy app nào. App chỉ hiện ở đây sau khi bắn một thông báo có số tiền, nên game và app nhắn tin không lọt vào.",
                 color = Ink3, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp)
             )
         } else {
             Text("Chạm để bật tắt. Chạm tên ví để đổi ví.", color = Ink3, fontSize = 11.5.sp,
                 modifier = Modifier.padding(top = 4.dp, bottom = 10.dp))
-            for (a in d.apps) {
+            for (a in d.apps.sortedByDescending { it.seen }) {
                 Row(
                     Modifier.fillMaxWidth().padding(vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -148,8 +148,8 @@ fun SettingsScreen(say: (String) -> Unit, onDone: () -> Unit) {
                 ) {
                     TapBox(
                         Modifier.weight(1f).height(40.dp), radius = 10,
-                        fill = if (a.watch) Surf2 else Color.Transparent,
-                        border = if (a.watch) Line2 else Line,
+                        fill = if (a.watch) S2 else Color.Transparent,
+                        stroke = if (a.watch) Line2 else Line,
                         onClick = { Store.setWatch(a.pkg, !a.watch, a.wallet) }
                     ) {
                         Row(
@@ -158,12 +158,18 @@ fun SettingsScreen(say: (String) -> Unit, onDone: () -> Unit) {
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Dot(if (a.watch) Up else Ink3, 7)
-                            Text(a.label, color = if (a.watch) Ink else Ink3, fontSize = 13.sp,
-                                maxLines = 1)
+                            Column(Modifier.weight(1f)) {
+                                Text(a.label, color = if (a.watch) Ink else Ink3, fontSize = 13.sp,
+                                    maxLines = 1)
+                                Text(
+                                    a.seen.toString() + " thông báo có số tiền",
+                                    color = Ink3, fontSize = 10.sp, maxLines = 1
+                                )
+                            }
                         }
                     }
                     TapBox(
-                        Modifier.height(40.dp), radius = 10, border = Line,
+                        Modifier.height(40.dp), radius = 10, stroke = Line,
                         onClick = {
                             val order = listOf("nh", "momo", "cash", "grab")
                             val i = order.indexOf(a.wallet)
@@ -207,19 +213,19 @@ fun SettingsScreen(say: (String) -> Unit, onDone: () -> Unit) {
                     placeholder = { Text("số thật", color = Ink3, fontSize = 12.sp) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     colors = TextFieldDefaults.colors(
-                        focusedContainerColor = Surf2,
-                        unfocusedContainerColor = Surf2,
+                        focusedContainerColor = S2,
+                        unfocusedContainerColor = S2,
                         focusedTextColor = Ink,
                         unfocusedTextColor = Ink
                     )
                 )
                 SoftButton("Đặt") {
                     val v = txt.toLongOrNull()
-                    if (v == null) say("Nhập số đã")
+                    if (v == null) say("Nhập số đã", false)
                     else {
                         Store.setBalance(w.id, v)
                         txt = ""
-                        say(w.label + " còn " + money(v) + " đ")
+                        say(w.label + " còn " + money(v) + " đ", true)
                     }
                 }
             }
@@ -242,6 +248,37 @@ fun SettingsScreen(say: (String) -> Unit, onDone: () -> Unit) {
         Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
             SoftButton("Khôi phục từ file sao lưu", Modifier.weight(1f)) {
                 openBak.launch(arrayOf("application/json", "text/plain", "*/*"))
+            }
+        }
+    }
+
+    Box(Modifier.height(12.dp))
+
+    // ----- Xoá dữ liệu -----
+    var armWipe by remember { mutableStateOf(false) }
+    Panel(stroke = Down.copy(alpha = 0.22f)) {
+        Text("Xoá dữ liệu", color = Ink, fontSize = 15.sp)
+        Text(
+            "Xoá hết giao dịch, số dư bốn ví về 0, hộp chờ trống. Giữ lại kiểu chu kỳ và danh sách app theo dõi. Không lấy lại được, nên sao lưu trước nếu còn cần.",
+            color = Ink3, fontSize = 11.5.sp,
+            modifier = Modifier.padding(top = 4.dp, bottom = 11.dp)
+        )
+        Row(Modifier.fillMaxWidth()) {
+            SoftButton(
+                if (armWipe) "Chắc chưa? Bấm lần nữa" else "Xoá sạch, bắt đầu lại",
+                Modifier.weight(1f),
+                danger = armWipe
+            ) {
+                if (!armWipe) {
+                    armWipe = true
+                    say("Bấm lần nữa để xoá thật", false)
+                } else {
+                    armWipe = false
+                    Store.wipe()
+                    Nav.armDel = null
+                    say("Đã xoá sạch. Vào Đối soát ví nhập số dư đầu.", true)
+                    onDone()
+                }
             }
         }
     }
