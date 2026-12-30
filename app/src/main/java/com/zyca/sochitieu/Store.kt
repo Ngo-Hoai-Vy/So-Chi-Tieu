@@ -94,9 +94,10 @@ object Store {
 
     fun addThu(amount: Long, srcId: String) {
         val d = data
-        var wallet = "cash"
-        for (s in SRCS) if (s.id == srcId) wallet = s.wallet
-        val tx = Tx(newId(), todayStr(), "thu", amount, srcId, wallet)
+        val src = srcOf(srcId)
+        val wallet = src?.wallet ?: "cash"
+        val cat = src?.cat ?: "khacthu"
+        val tx = Tx(newId(), todayStr(), "thu", amount, cat, wallet)
         data = AppData(d.cycleStart, bal(d, wallet, amount), d.txs + tx, d.pending, d.apps)
     }
 
@@ -142,7 +143,8 @@ object Store {
         var target: Pending? = null
         for (p in d.pending) if (p.id == id) target = p
         val p = target ?: return
-        val tx = Tx(newId(), todayStr(), "thu", p.amount, srcId, p.wallet)
+        val cat = srcOf(srcId)?.cat ?: srcId
+        val tx = Tx(newId(), todayStr(), "thu", p.amount, cat, p.wallet)
         data = AppData(d.cycleStart, bal(d, p.wallet, p.amount), d.txs + tx, dropPending(d, id), d.apps)
     }
 

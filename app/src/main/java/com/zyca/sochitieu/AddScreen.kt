@@ -114,11 +114,15 @@ fun AddScreen(say: (String) -> Unit, done: () -> Unit) {
         }
         "thu" -> {
             Label("Chạm nguồn thu để lưu")
-            GridOfTwo(SRCS.map { Triple(it.id, it.label, it.color) }) { id ->
+            GridOfTwo(SRCS.map { Triple(it.id, it.label, catOf(it.cat).color) }) { id ->
                 if (amount <= 0L) say("Gõ số tiền trước đã")
                 else {
+                    val s = srcOf(id)
                     Store.addThu(amount, id)
-                    say("Đã ghi thu " + money(amount) + " đ · " + catOf(id).label)
+                    say(
+                        "Đã ghi thu " + money(amount) + " đ · " +
+                            (s?.label ?: "Khác") + " → " + walletOf(s?.wallet ?: "cash").label
+                    )
                     amount = 0L; done()
                 }
             }

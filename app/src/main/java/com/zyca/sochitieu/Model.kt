@@ -23,13 +23,37 @@ val CATS: List<Cat> = listOf(
     Cat("khac", "Khác", 0xFF8A8F9C)
 )
 
-class Src(val id: String, val label: String, val wallet: String, val color: Long)
+/** Danh mục thu, dùng cho báo cáo. */
+class ThuCat(val id: String, val label: String, val color: Long)
+
+val THU_CATS: List<ThuCat> = listOf(
+    ThuCat("grab", "Grab", 0xFF4ADE80),
+    ThuCat("ngoai", "Cuốc ngoài", 0xFF4DA6FF),
+    ThuCat("tip", "Tiền tip", 0xFFFFC14D),
+    ThuCat("luong", "Lương", 0xFF5B8DEF),
+    ThuCat("khacthu", "Khác", 0xFF8A8F9C)
+)
+
+/**
+ * Một nút ghi thu. Nhiều nút có thể cùng đổ về một danh mục: cuốc ngoài trả tiền mặt
+ * và trả chuyển khoản là hai nút, vì tiền vào hai ví khác nhau, nhưng khi xem báo cáo
+ * thì gộp chung thành "Cuốc ngoài".
+ */
+class Src(val id: String, val label: String, val wallet: String, val cat: String)
 
 val SRCS: List<Src> = listOf(
-    Src("grab", "Grab", "grab", 0xFF4ADE80),
-    Src("luong", "Lương", "nh", 0xFF5B8DEF),
-    Src("khacthu", "Khác", "cash", 0xFF8A8F9C)
+    Src("grab", "Grab (số ròng)", "grab", "grab"),
+    Src("ngoai_cash", "Cuốc ngoài · tiền mặt", "cash", "ngoai"),
+    Src("ngoai_ck", "Cuốc ngoài · chuyển khoản", "nh", "ngoai"),
+    Src("tip", "Tip tiền mặt", "cash", "tip"),
+    Src("luong", "Lương", "nh", "luong"),
+    Src("khacthu", "Khác", "cash", "khacthu")
 )
+
+fun srcOf(id: String): Src? {
+    for (s in SRCS) if (s.id == id) return s
+    return null
+}
 
 class Wallet(val id: String, val label: String, val color: Long, val note: String = "")
 
@@ -43,17 +67,19 @@ val WALLETS: List<Wallet> = listOf(
 class MoveDef(val id: String, val label: String, val hint: String, val from: String, val to: String)
 
 val MOVES: List<MoveDef> = listOf(
-    MoveDef("napgrab", "Nạp ví tín dụng", "Ngân hàng → Grab", "nh", "grab"),
+    MoveDef("napgrab", "Nạp ví tín dụng từ bank", "Ngân hàng → Grab", "nh", "grab"),
+    MoveDef("napgrabmomo", "Nạp ví tín dụng từ MoMo", "MoMo → Grab", "momo", "grab"),
     MoveDef("rutgrab", "Rút ví tiền mặt về bank", "Grab → Ngân hàng", "grab", "nh"),
     MoveDef("khachtra", "Khách trả tiền mặt", "Grab → Tiền mặt", "grab", "cash"),
     MoveDef("khachck", "Khách Grab trả chuyển khoản", "Grab → Ngân hàng", "grab", "nh"),
-    MoveDef("napmomo", "Nạp MoMo", "Ngân hàng → MoMo", "nh", "momo"),
+    MoveDef("napmomo", "Nạp MoMo từ bank", "Ngân hàng → MoMo", "nh", "momo"),
+    MoveDef("momobank", "Chuyển MoMo về bank", "MoMo → Ngân hàng", "momo", "nh"),
     MoveDef("rutatm", "Rút tiền ATM", "Ngân hàng → Tiền mặt", "nh", "cash")
 )
 
 fun catOf(id: String): Cat {
     for (c in CATS) if (c.id == id) return c
-    for (s in SRCS) if (s.id == id) return Cat(s.id, s.label, s.color)
+    for (t in THU_CATS) if (t.id == id) return Cat(t.id, t.label, t.color)
     return Cat(id, "Khác", 0xFF8A8F9C)
 }
 

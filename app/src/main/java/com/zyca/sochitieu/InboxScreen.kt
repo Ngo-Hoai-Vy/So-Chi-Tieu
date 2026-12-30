@@ -126,14 +126,21 @@ private fun IncomingCard(p: Pending, say: (String) -> Unit) {
         ) {
             SoftButton("Khách Grab trả", Modifier.weight(1f), primary = true) {
                 Store.pendingFromGrab(p.id)
-                say("Chuyển ví Grab → " + walletOf(p.wallet).label)
+                say("Chuyển ví Grab → " + walletOf(p.wallet).label + " · không tính thu")
             }
-            SoftButton("Thu nhập mới", Modifier.weight(1f)) {
-                Store.pendingToThu(p.id, "khacthu")
-                say("Đã ghi thu " + money(p.amount) + " đ")
+            SoftButton("Cuốc ngoài", Modifier.weight(1f)) {
+                Store.pendingToThu(p.id, "ngoai_ck")
+                say("Đã ghi thu " + money(p.amount) + " đ · Cuốc ngoài")
             }
         }
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        Row(
+            Modifier.fillMaxWidth().padding(top = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            SoftButton("Thu khác", Modifier.weight(1f)) {
+                Store.pendingToThu(p.id, "khacthu")
+                say("Đã ghi thu " + money(p.amount) + " đ · Khác")
+            }
             SoftButton("Bỏ qua", Modifier.weight(1f)) {
                 Store.dismissPending(p.id)
                 say("Đã bỏ qua")
